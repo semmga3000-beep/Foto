@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Фото для маркетплейсов</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f4f5f7;color:#1c1f26}
+header{background:#1f3a8a;color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:16px;margin:0 0 10px}
+#drop{border:2px dashed #9aa5c0;border-radius:12px;padding:34px 10px;text-align:center;cursor:pointer;color:#4a5578;background:#fafbff}
+#drop.over{background:#e8eeff;border-color:#1f3a8a}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.row label{display:flex;flex-direction:column;font-size:13px;gap:4px;flex:1 1 200px}
+select,input[type=text],input[type=number],textarea{padding:9px;border:1px solid #c5cbe0;border-radius:8px;font-size:15px;width:100%}
+button{background:#1f3a8a;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;cursor:pointer}
+button.sec{background:#e3e8f7;color:#1f3a8a}
+button:disabled{opacity:.5;cursor:default}
+#thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #d5d9e8}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px}
+.free{background:#fff1d6;color:#8a5a00}.pro{background:#d9f5e1;color:#14672e}
+#msg{font-size:14px;margin-top:8px;min-height:18px}
+progress{width:100%;height:14px}
+small{color:#6b7391}
+</style>
+</head>
+<body>
+<header>
+  <h1>📸 Фото для маркетплейсов</h1>
+  <p>Размер, фон и водяной знак сразу для всех фото. Всё работает на вашем компьютере, фото никуда не отправляются.</p>
+</header>
+<main>
+
+<div class="card">
+  <h2>Ваша подписка: <span id="status" class="badge free">Бесплатный режим</span></h2>
+  <div class="row">
+    <label>Ключ доступа
+      <input type="text" id="key" placeholder="Вставьте ключ, который вам прислали">
+    </label>
+  </div>
+  <p style="margin:10px 0 0"><button class="sec" id="applyKey">Активировать</button></p>
+  <div id="keymsg" style="font-size:14px;margin-top:8px"></div>
+  <small>Без ключа можно обработать до 3 фото за раз. С ключом без ограничений.</small>
+</div>
+
+<div class="card">
+  <h2>1. Выберите фото</h2>
+  <div id="drop">Перетащите фото сюда или нажмите, чтобы выбрать<br><small>JPG, PNG, WEBP</small></div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <div id="thumbs"></div>
+  <div id="count" style="margin-top:8px;font-size:14px"></div>
+</div>
+
+<div class="card">
+  <h2>2. Настройки</h2>
+  <div class="row">
+    <label>Размер
+      <select id="preset">
+        <option value="900x1200">Wildberries 900×1200</option>
+        <option value="1200x1600">Ozon 1200×1600</option>
+        <option value="1000x1000">Квадрат 1000×1000 (Яндекс Маркет, Авито)</option>
+        <option value="1080x1080">Квадрат 1080×1080 (соцсети)</option>
+      </select>
+    </label>
+    <label>Как уместить
+      <select id="mode">
+        <option value="fit">Целиком, белый фон по краям</option>
+        <option value="cover">Обрезать по центру (без полей)</option>
+      </select>
+    </label>
+    <label>Формат
+      <select id="fmt">
+        <option value="jpeg">JPG</option>
+        <option value="png">PNG</option>
+        <option value="webp">WEBP</option>
+      </select>
+    </label>
+    <label>Качество: <b id="qv">90</b>%
+      <input type="range" id="q" min="50" max="100" value="90">
+    </label>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label>Водяной знак (текст, можно оставить пустым)
+      <input type="text" id="wm" placeholder="например: МойМагазин">
+    </label>
+    <label>Прозрачность знака: <b id="ov">35</b>%
+      <input type="range" id="o" min="10" max="80" value="35">
+    </label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. Готово</h2>
+  <button id="go" disabled>Обработать и скачать</button>
+  <div style="margin-top:12px"><progress id="pr" value="0" max="1" hidden></progress></div>
+  <div id="msg"></div>
+  <small>Результат скачается одним ZIP-файлом.</small>
+</div>
+
+</main>
+<script>
+// ===== Настройки лицензии =====
+var PUBLIC_KEY = {"kty":"EC","crv":"P-256","x":"ECCjjvFWzlaBjMPFNWw4VrralHlzecd1KSyffIexxT4","y":"vV6p8YceU8PUB8I1aHcnPmbmp7eHhg7KC8okyQpxHdw","ext":true,"key_ops":["verify"]};
+var FREE_LIMIT = 3;
+
+var files = [];
+var pro = false;
+var $ = function(id){return document.getElementById(id)};
+
+function b64uToBytes(s){
+  s = s.replace(/-/g,'+').replace(/_/g,'/');
+  while (s.length % 4) s += '=';
+  var bin = atob(s), a = new Uint8Array(bin.length);
+  for (var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+  return a;
+}
+
+async function checkKey(key){
+  try{
+    var parts = key.trim().split('.');
+    if (parts.length !== 2) return {ok:false, why:'Ключ введён не полностью. Скопируйте его целиком.'};
+    var pub = await crypto.subtle.importKey('jwk', PUBLIC_KEY, {name:'ECDSA',namedCurve:'P-256'}, false, ['verify']);
+    var good = await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, pub, b64uToBytes(parts[1]), new TextEncoder().encode(parts[0]));
+    if (!good) return {ok:false, why:'Ключ не подходит.'};
+    var data = JSON.parse(new TextDecoder().decode(b64uToBytes(parts[0])));
+    var today = new Date().toISOString().slice(0,10);
+    if (data.e < today) return {ok:false, why:'Срок подписки закончился ('+data.e+'). Продлите подписку.'};
+    return {ok:true, name:data.n, exp:data.e};
+  }catch(e){
+    return {ok:false, why:'Не удалось проверить ключ.'};
+  }
+}
+
+async function activate(key, silent){
+  var r = await checkKey(key);
+  pro = r.ok;
+  var st = $('status');
+  if (r.ok){
+    st.textContent = 'Подписка до ' + r.exp; st.className = 'badge pro';
+    $('keymsg').textContent = silent ? '' : '✅ Готово, подписка активна.';
+    try{localStorage.setItem('fmk', key.trim());}catch(e){}
+  } else {
+    st.textContent = 'Бесплатный режим'; st.className = 'badge free';
+    $('keymsg').textContent = key ? '❌ ' + r.why : '';
+  }
+  refresh();
+}
+
+$('applyKey').onclick = function(){ activate($('key').value, false); };
+try{ var saved = localStorage.getItem('fmk'); if (saved){ $('key').value = saved; activate(saved, true); } }catch(e){}
+
+// ===== Загрузка фото =====
+function addFiles(list){
+  for (var i=0;i<list.length;i++){
+    if (/^image\//.test(list[i].type)) files.push(list[i]);
+  }
+  render();
+}
+$('drop').onclick = function(){ $('file').click(); };
+$('file').onchange = function(e){ addFiles(e.target.files); e.target.value=''; };
+$('drop').ondragover = function(e){ e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = function(){ $('drop').classList.remove('over'); };
+$('drop').ondrop = function(e){ e.preventDefault(); $('drop').classList.remove('over'); addFiles(e.dataTransfer.files); };
+
+function render(){
+  var t = $('thumbs'); t.innerHTML = '';
+  files.slice(0,60).forEach(function(f){
+    var im = document.createElement('img'); im.src = URL.createObjectURL(f); t.appendChild(im);
+  });
+  refresh();
+}
+function refresh(){
+  var n = files.length;
+  var txt = n ? 'Выбрано фото: ' + n : '';
+  if (!pro && n > FREE_LIMIT) txt += ' (в бесплатном режиме обработаются первые ' + FREE_LIMIT + ')';
+  $('count').textContent = txt;
+  $('go').disabled = n === 0;
+}
+$('q').oninput = function(){ $('qv').textContent = this.value; };
+$('o').oninput = function(){ $('ov').textContent = this.value; };
+
+// ===== Обработка =====
+function loadImg(file){
+  return new Promise(function(res, rej){
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ URL.revokeObjectURL(url); res(im); };
+    im.onerror = function(){ rej(new Error('Не открылся файл ' + file.name)); };
+    im.src = url;
+  });
+}
+function toBlob(canvas, type, q){
+  return new Promise(function(res){ canvas.toBlob(res, type, q); });
+}
+async function processOne(file, o){
+  var im = await loadImg(file);
+  var c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
+  var g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0,0,o.w,o.h);
+  g.imageSmoothingQuality = 'high';
+  var s = o.mode === 'cover' ? Math.max(o.w/im.width, o.h/im.height) : Math.min(o.w/im.width, o.h/im.height);
+  var dw = im.width*s, dh = im.height*s;
+  g.drawImage(im, (o.w-dw)/2, (o.h-dh)/2, dw, dh);
+  if (o.wm){
+    var fs = Math.round(o.w/14);
+    g.font = 'bold ' + fs + 'px Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.globalAlpha = o.op;
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#000000'; g.lineWidth = Math.max(2, fs/14);
+    g.translate(o.w/2, o.h/2); g.rotate(-Math.PI/8);
+    g.strokeText(o.wm, 0, 0); g.fillText(o.wm, 0, 0);
+    g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1;
+  }
+  var mime = 'image/' + o.fmt;
+  var blob = await toBlob(c, mime, o.q);
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+// ===== ZIP без библиотек =====
+var CRC = (function(){
+  var t = new Uint32Array(256);
+  for (var n=0;n<256;n++){ var c=n; for (var k=0;k<8;k++) c = c&1 ? 0xEDB88320 ^ (c>>>1) : c>>>1; t[n]=c>>>0; }
+  return t;
+})();
+function crc32(b){ var c=0xFFFFFFFF; for (var i=0;i<b.length;i++) c = CRC[(c^b[i])&255] ^ (c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(items){
+  var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+  items.forEach(function(it){
+    var name = enc.encode(it.name), crc = crc32(it.data), size = it.data.length;
+    var h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,0,true); h.setUint16(12,0x21,true); h.setUint32(14,crc,true);
+    h.setUint32(18,size,true); h.setUint32(22,size,true); h.setUint16(26,name.length,true); h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer), name, it.data);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true);
+    ch.setUint16(10,0,true); ch.setUint16(12,0,true); ch.setUint16(14,0x21,true); ch.setUint32(16,crc,true);
+    ch.setUint32(20,size,true); ch.setUint32(24,size,true); ch.setUint16(28,name.length,true);
+    ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + size;
+  });
+  var csize = central.reduce(function(a,b){return a+b.length},0);
+  var end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,items.length,true); end.setUint16(10,items.length,true);
+  end.setUint32(12,csize,true); end.setUint32(16,offset,true);
+  return new Blob(parts.concat(central, [new Uint8Array(end.buffer)]), {type:'application/zip'});
+}
+
+$('go').onclick = async function(){
+  var btn = $('go'), pr = $('pr'), msg = $('msg');
+  var list = pro ? files : files.slice(0, FREE_LIMIT);
+  var p = $('preset').value.split('x');
+  var fmt = $('fmt').value;
+  var o = { w:+p[0], h:+p[1], mode:$('mode').value, fmt:fmt, q:$('q').value/100,
+            wm:$('wm').value.trim(), op:$('o').value/100 };
+  var ext = fmt === 'jpeg' ? 'jpg' : fmt;
+  btn.disabled = true; pr.hidden = false; pr.max = list.length; pr.value = 0; msg.textContent = '';
+  var out = [], used = {};
+  try{
+    for (var i=0;i<list.length;i++){
+      var data = await processOne(list[i], o);
+      var base = list[i].name.replace(/\.[^.]+$/, '') || ('foto'+(i+1));
+      var name = base + '.' + ext, k = 1;
+      while (used[name]) { name = base + '_' + (++k) + '.' + ext; }
+      used[name] = 1;
+      out.push({name:name, data:data});
+      pr.value = i+1;
+      msg.textContent = 'Обработано: ' + (i+1) + ' из ' + list.length;
+    }
+    var blob = makeZip(out);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'foto-gotovo.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    msg.textContent = '✅ Готово! Файл foto-gotovo.zip скачан.' + (!pro && files.length > FREE_LIMIT ? ' Остальные фото обрабатываются по подписке.' : '');
+  }catch(e){
+    msg.textContent = '❌ Ошибка: ' + e.message;
+  }
+  btn.disabled = false; pr.hidden = true;
+};
+</script>
+</body>
+</html>
